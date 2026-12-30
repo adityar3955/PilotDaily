@@ -1,0 +1,12 @@
+{
+  "name": "pilotdaily",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node backend/server.mjs",
+    "dev": "node --watch backend/server.mjs",
+    "test": "node --test backend/tests/*.test.mjs",
+    "check": "node --check frontend/entry.js && node --check frontend/app.js && node --check backend/server.mjs && npm test"
+  }
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f6f3">
+  <meta name="description" content="PilotDaily is a workspace for running and tracking YouTube Shorts workflows.">
+  <title>PilotDaily · Creator workspace</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./entry.js"></script>
+</head>
+<body>
+  <section id="signin" aria-labelledby="signin-title">
+    <div class="cosmos" aria-hidden="true">
+      <div class="planet"></div>
+      <div class="orbit"><i></i></div>
+      <div class="orbit second"><i></i></div>
+      <div class="satellite"></div>
+    </div>
+    <div class="wordmark"><span class="brand-icon"></span>PilotDaily</div>
+    <div class="slogan">Your next Short<br>starts <em>here.</em></div>
+    <div class="access">
+      <div class="signal" id="signal">Creator workspace</div>
+      <h1 id="signin-title" aria-live="polite">Welcome back</h1>
+      <p id="instructions">Connecting to your workspace…</p>
+      <button class="enter" id="login" hidden>Sign in <span aria-hidden="true">↗</span></button>
+      <form id="email-login" hidden>
+        <div class="divider" id="email-divider">or use email</div>
+        <div id="email-field">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@example.com" autocomplete="username" required maxlength="320">
+        </div>
+        <div id="password-field">
+          <div class="field-top"><label for="password" id="pass-label">Password</label><button type="button" class="text-action" id="forgot">Forgot password?</button></div>
+          <div class="pass-box">
+            <input type="password" id="password" autocomplete="current-password" required maxlength="1024">
+            <button type="button" id="show-pass" aria-label="Show password" aria-pressed="false">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="eye-slash" d="M3 3L21 21"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="enter" id="email-submit"><span id="submit-label">Sign in</span><span aria-hidden="true">↗</span></button>
+      </form>
+      <p id="login-error" role="alert"></p>
+      <div id="auth-links" hidden><span id="auth-prompt"></span> <button type="button" id="change-auth" class="text-action">Sign up</button></div>
+      <button type="button" id="switch-access" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/>
+        </svg>
+        <span>Admin login</span>
+      </button>
+    </div>
+  </section>
+  <div class="layout" hidden>
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <a href="#workflow" class="brand"><span class="brand-icon" aria-hidden="true"></span><span>Pilot<span class="brand-accent">Daily</span><small>Creator workspace</small></span></a>
+      <p class="nav-heading">Workspace</p>
+      <nav class="nav">
+        <a href="#workflow" data-page="workflow"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M10 6.5h5a2.5 2.5 0 0 1 2.5 2.5v5"/></svg>Workflow</a>
+        <a href="#history" data-page="history"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3.5 10a8.7 8.7 0 1 1 1 6M12 7v5l3.5 2"/></svg>Run history</a>
+        <a href="#connections" data-page="connections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14l4-4M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3M16 14l3-3a4.25 4.25 0 0 0-6-6l-3 3"/></svg>Connections</a>
+        <a href="#profile" data-page="profile"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-8 16-8 16 0"/></svg>Channel profile</a>
+        <a href="#members" data-page="members" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-8 12-8 12 0M15 5a3 3 0 0 1 0 6M17 14q5 1 5 6"/></svg>Manage users</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a href="#guide" class="help-link" data-page="guide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</a>
+        <div class="channel-block">
+          <span class="avatar" id="channel-initials" aria-hidden="true">PD</span>
+          <div><strong id="channel-name">Your channel</strong><span>YouTube Shorts</span></div>
+        </div>
+      </div>
+    </aside>
+    <main class="main" id="main">
+      <header class="topline"><span id="page-name">Workflow</span><span class="mode" id="mode" role="status">Checking connection</span><button id="logout">Sign out</button></header>
+
+      <section class="page" id="workflow">
+        <div class="welcome workflow-welcome">
+          <div><h1>Shorts workflow</h1><p>Follow a Short from topic discovery to private upload.</p></div>
+          <canvas id="sky" aria-hidden="true"></canvas>
+          <button class="button primary" type="button" id="run" disabled><span aria-hidden="true">▶</span> <span id="run-label">Run workflow</span></button>
+          <section class="pipeline" id="pipeline" aria-labelledby="pipeline-title" tabindex="-1">
+            <div class="card-head"><h2 id="pipeline-title">Pipeline</h2><span class="muted">18 sec · 9:16</span></div>
+            <ol class="stages" id="stages"></ol>
+          </section>
+        </div>
+        <div class="notice" id="notice" role="status"></div>
+          <aside class="details">
+            <section class="card" aria-labelledby="details-title">
+              <div class="card-head"><h2 id="details-title">Run details</h2><span class="badge" id="run-status">Idle</span></div>
+              <div class="detail-content" id="details" aria-live="polite"></div>
+            </section>
+            <section class="card setup" aria-labelledby="setup-title">
+              <div class="card-head"><h2 id="setup-title">Run settings</h2></div>
+              <dl class="key-values">
+                <div><dt>Trigger</dt><dd>Manual</dd></div>
+                <div><dt>Visibility</dt><dd>Private</dd></div>
+                <div><dt>Connection</dt><dd id="endpoint-label">Checking</dd></div>
+              </dl>
+              <a class="subtle-link" href="#connections">View connections</a>
+            </section>
+          </aside>
+      </section>
+
+      <section class="page" id="history" hidden>
+        <div class="welcome"><div><h1>Run history</h1><p>Review completed runs and their upload receipts.</p></div></div>
+        <section class="card secondary" aria-labelledby="history-title"><div class="card-head"><h2 id="history-title">Recent runs</h2></div><div id="history-list" class="history-list"></div></section>
+      </section>
+
+      <section class="page" id="connections" hidden>
+        <div class="welcome"><div><h1>Connections</h1><p>Manage the services used to generate and upload Shorts.</p></div></div>
+        <section class="card secondary" aria-labelledby="connections-title"><div class="card-head"><h2 id="connections-title">Services</h2></div><ul class="connection-list" id="connection-list"></ul></section>
+      </section>
+
+      <section class="page" id="profile" hidden>
+        <div class="welcome"><div><h1>Channel profile</h1><p>Save the intended audience and language for your Shorts.</p></div></div>
+        <form class="card secondary profile" id="profile-form">
+          <div class="card-head"><h2>Channel settings</h2></div>
+          <div class="profile-fields">
+            <label>Channel name<input name="channel" required maxlength="80" placeholder="e.g. Curious Kids India"></label>
+            <label>YouTube handle <span class="muted">(optional)</span><input name="handle" maxlength="60" placeholder="@yourchannel"></label>
+            <label>Niche<input name="niche" required maxlength="100" placeholder="e.g. Science facts"></label>
+            <label>Content language<select name="language"><option>English</option><option>Hindi</option><option>Hinglish</option></select></label>
+            <fieldset><legend>Target viewer age</legend><div class="ages"><label><input type="checkbox" name="ages" value="5–8">5–8</label><label><input type="checkbox" name="ages" value="9–12">9–12</label><label><input type="checkbox" name="ages" value="13–17">13–17</label><label><input type="checkbox" name="ages" value="18–20">18–20</label></div></fieldset>
+            <p class="muted form-hint">These preferences are saved in this browser. The current n8n workflow uses its own channel, language and audience settings.</p>
+            <div class="form-actions"><button class="button primary" type="submit">Save profile</button><span role="status" id="profile-status"></span></div>
+          </div>
+        </form>
+      </section>
+
+      <section class="page" id="members" hidden>
+        <div class="welcome"><div><h1>Manage users</h1><p>Users appear after their first User login on this server.</p></div>
+          <button class="button secondary-button" id="refresh-users">Refresh</button></div>
+        <div class="notice">Assign a separate n8n webhook per user. Check the YouTube upload account in each workflow before enabling runs. Leave the path blank to disable runs.</div>
+        <p id="member-status" role="status"></p>
+        <div id="member-list"></div>
+      </section>
+      <section class="page" id="guide" hidden>
+        <div class="welcome"><div><h1>User guide</h1><p>Run a Short and find the result in YouTube Studio.</p></div></div>
+        <section class="card secondary guide"><div class="card-head"><h2>Run from your Mac</h2></div><ol><li>Start n8n and keep the renderer running. Confirm the upload node is set to <strong>Private</strong> and points to your channel.</li><li>Open the local PilotDaily app. If using the test webhook, select <strong>Execute workflow</strong> in n8n before starting each run.</li><li>Click <strong>Run workflow</strong> and confirm the upload. The receipt opens the resulting Short in YouTube Studio.</li><li>If the result is uncertain, check <strong>YouTube Studio → Content</strong> before running again.</li></ol></section>
+      </section>
+    </main>
+  </div>
+  <dialog id="confirm-run" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">Run a private upload?</h2>
+      <p>This starts n8n and can upload a new private Short to the YouTube channel connected in your workflow.</p>
+      <div class="dialog-actions"><button class="button secondary-button" value="cancel" autofocus>Cancel</button><button class="button primary" value="start">Run workflow</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
