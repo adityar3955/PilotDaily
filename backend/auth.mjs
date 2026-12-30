@@ -111,23 +111,41 @@ export function createAuth(address, project, key, transport = fetch, adminAccoun
     }
     const emailAction = ["/api/password","/api/signup","/api/recover","/api/reset"].includes(url.pathname);
     if (!emailAction && !["/api/login","/api/logout"].includes(url.pathname)) {
-      if (session && ["/api/run","/api/status","/api/members"].includes(url.pathname)) {
+      if (session && ["/api/run","/api/status","/api/members","/api/v1/me","/api/v1/me/preferences","/api/v1/me/onboarding","/api/v1/me/initialize","/api/v1/me/settings"].includes(url.pathname)) {
         const managing = url.pathname === "/api/members";
         if (managing && session.role !== "admin") return finish(403,{message:"Admin access required."});
 
+        let stage = "session refresh";
         try {
           await renew(session);
-          const user = await (await api("/user",{},session.access_token)).json();
+          stage = "account verification";
+          let result;
+          try {
+            result = await api("/user",{},session.access_token);
+          } catch (error) {
+            const transient = error.cause?.code || error.name === "TimeoutError" || error.status >= 500;
+            if (!transient || !url.pathname.startsWith("/api/v1/me")) throw error;
+            result = await api("/user",{},session.access_token);
+          }
+          const user = await result.json();
           if (user.id !== session.userId || (session.role === "admin" && !isAdmin(user))) {
             sessions.delete(id);
             return false;
           }
           if (!sessions.has(id) || (session.role === "user" && members && !members.active(user.id))) return false;
+          if (url.pathname === "/api/v1/me/initialize") {
+            const name = user.user_metadata?.full_name || user.user_metadata?.name;
+            return {userId:user.id, name:typeof name === "string" ? name.trim().slice(0,100) || null : null};
+          }
           return {role:session.role,userId:user.id};
         } catch (error) {
           if ([400,401,403].includes(error.status)) {
             sessions.delete(id);
             return false;
+          }
+          if (url.pathname.startsWith("/api/v1/me")) {
+            const reason = error.status || error.cause?.code || error.name;
+            return finish(503,{message:`Supabase ${stage} failed (${reason}). Please retry.`});
           }
           return finish(503,{message:"Could not reach Supabase. Check your connection and try again."});
         }

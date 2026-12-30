@@ -294,26 +294,109 @@ function renderChannel() {
 }
 
 const form = byId("profile-form");
-if (profile) {
-  for (const key of ["channel", "handle", "niche", "language"]) {
-    if (typeof profile[key] === "string") form.elements[key].value = profile[key];
+const account = document.querySelector(".layout").dataset.user;
+const feedback = byId("profile-status");
+const controls = [...form.querySelectorAll("input, select, button")];
+const edited = new Set();
+form.addEventListener("input", event => edited.add(event.target.name));
+const setBusy = busy => controls.forEach(control => control.disabled = busy);
+let savedPreferences = {};
+
+function showProfile() {
+  if (!profile) return;
+  for (const key of ["full_name", "phone_number", "channel", "handle", "niche", "language", "region", "hashtags"]) {
+    if (!edited.has(key) && typeof profile[key] === "string") form.elements[key].value = profile[key];
   }
-  for (const checkbox of form.querySelectorAll('[name="ages"]')) checkbox.checked = profile.ages?.includes(checkbox.value) ?? false;
+  if (!edited.has("ages")) {
+    for (const box of form.querySelectorAll('[name="ages"]')) box.checked = profile.ages?.includes(box.value) ?? false;
+  }
+  renderChannel();
 }
-form.addEventListener("submit", (event) => {
+
+async function requestSettings(path, method, data) {
+  const response = await fetch("/api/v1/me/" + path, {
+    method, headers: {"Content-Type":"application/json", "X-Profile-Account":account}, body: JSON.stringify(data),
+    signal: AbortSignal.timeout(20000)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || result.detail?.[0]?.msg || "Profile unavailable.");
+  return result;
+}
+
+async function loadProfile() {
+  if (!account) return showProfile();
+  const submit = form.querySelector('[type="submit"]');
+  submit.disabled = true;
+  feedback.textContent = "Loading saved profile…";
+  try {
+    const data = await requestSettings("initialize", "POST", {});
+    savedPreferences = data.preferences || {};
+    const prefs = savedPreferences;
+    profile = {
+      ...(data.preferences ? {} : profile),
+      full_name: data.full_name || "", phone_number: data.phone_number || ""
+    };
+    if (data.preferences) Object.assign(profile, {
+      channel: prefs.channel, handle: prefs.handle, niche: prefs.niche || prefs.categories[0],
+      language: prefs.language, region: prefs.region, ages: prefs.audience_age_groups,
+      hashtags: (prefs.hashtags || []).join(", ")
+    });
+    showProfile();
+    feedback.textContent = "";
+    return true;
+  } catch (error) {
+    feedback.textContent = "Could not load profile. " + error.message + " Save profile will retry.";
+    return false;
+  } finally {
+    submit.disabled = false;
+  }
+}
+let profileReady = loadProfile();
+
+form.addEventListener("submit", async event => {
   event.preventDefault();
+  if (account && !(await profileReady)) {
+    profileReady = loadProfile();
+    if (await profileReady) feedback.textContent = "Profile loaded. Review your changes and save again.";
+    return;
+  }
   const values = new FormData(form);
-  const channel = values.get("channel").trim();
-  const niche = values.get("niche").trim();
-  const ages = values.getAll("ages");
-  const feedback = byId("profile-status");
-  if (!channel || !niche || !ages.length) {
+  const draft = Object.fromEntries(values);
+  for (const key of Object.keys(draft)) draft[key] = draft[key].trim();
+  draft.ages = values.getAll("ages");
+  if (!draft.channel || !draft.niche || !draft.ages.length) {
     feedback.textContent = "Enter a channel name and niche, and select at least one age band.";
     return;
   }
-  profile = { channel, niche, ages, handle: values.get("handle").trim(), language: values.get("language") };
-  feedback.textContent = save("pilotdaily-profile-v1", profile) ? "Profile saved." : "Profile updated for this session.";
-  renderChannel();
+  if (!account) {
+    profile = draft;
+    feedback.textContent = save("pilotdaily-profile-v1", profile) ? "Demo profile saved in this browser." : "Saved for this session.";
+    renderChannel();
+    return;
+  }
+  setBusy(true);
+  feedback.textContent = "Saving...";
+  try {
+    const preferences = {
+      channel: draft.channel, handle: draft.handle, niche: draft.niche,
+      region: draft.region.toUpperCase(), language: draft.language,
+      timezone: savedPreferences.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      categories: [draft.niche, ...(savedPreferences.categories || []).slice(1)],
+      audience_age_groups: draft.ages,
+      hashtags: draft.hashtags.split(",").map(tag => tag.trim()).filter(Boolean)
+    };
+    const data = await requestSettings("settings", "PUT", {
+      full_name: draft.full_name || null, phone_number: draft.phone_number || null, preferences
+    });
+    savedPreferences = data.preferences;
+    profile = draft;
+    renderChannel();
+    feedback.textContent = "Profile saved to your account.";
+  } catch (error) {
+    feedback.textContent = error.message + " Changes were not confirmed.";
+  } finally {
+    setBusy(false);
+  }
 });
 renderChannel();
 

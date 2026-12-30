@@ -85,6 +85,36 @@ createServer(async (request, response) => {
     send(response, 401, {message: "Session expired. Sign in again."});
     return;
   }
+  if (["/api/v1/me","/api/v1/me/preferences","/api/v1/me/onboarding","/api/v1/me/initialize","/api/v1/me/settings"].includes(pathname)) {
+    if (!signedIn.userId) return send(response,401,{});
+    if (request.headers["x-profile-account"] && request.headers["x-profile-account"] !== signedIn.userId) {
+      return send(response,409,{message:"Account changed. Refresh before editing."});
+    }
+    const key = process.env.IDENTITY_INTERNAL_KEY;
+    if (!key) return send(response,503,{message:"Identity gateway key is missing."});
+    const initialize = pathname === "/api/v1/me/initialize";
+    if (initialize && request.method !== "POST") return send(response,405,{});
+    const write = initialize || request.method === "PUT" || request.method === "PATCH";
+    if (!write && request.method !== "GET") return send(response,405,{});
+    if (write && (request.headers.origin !== address || request.headers["content-type"]?.split(";")[0] !== "application/json")) return send(response,403,{});
+    try {
+      const chunks = [];
+      let size = 0;
+      if (write) for await (const chunk of request) {
+        size += chunk.length;
+        if (size > 16384) return send(response,413,{});
+        chunks.push(chunk);
+      }
+      const result = await fetch("http://127.0.0.1:8001" + pathname,{
+        method: request.method, redirect:"error", signal:AbortSignal.timeout(5000),
+        headers:{"X-Identity-Key":key,"X-Identity-User":signedIn.userId,"Content-Type":"application/json"},
+        body:initialize ? JSON.stringify({full_name:signedIn.name}) : write ? Buffer.concat(chunks) : undefined
+      });
+      return send(response,result.status,await result.json());
+    } catch {
+      return send(response,503,{message:"Identity service unavailable."});
+    }
+  }
   if (pathname === "/api/members") {
     if (signedIn.role !== "admin") return send(response,403,{});
     if (request.method === "POST") {
