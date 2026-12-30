@@ -64,3 +64,28 @@ The script starts a project-local PostgreSQL cluster on loopback port 55432, cre
 For an existing database instead, set IDENTITY_DATABASE_URL to its SQLAlchemy postgresql+psycopg URL and run `.\.venv\Scripts\python.exe -m alembic upgrade head` before starting Identity. The database role needs migration permissions in its own database.
 
 The verified Supabase subject is the primary key. Existing in-memory demo data must be entered again. To check persistence, save a profile, restart only Python and request the profile through the Node session again.
+## Shared Supabase database
+
+Both developers use the same Supabase project as Auth. A project administrator runs this once in Supabase SQL Editor with a fresh unique password in place of the placeholder. Keep the schema private.
+
+```sql
+BEGIN;
+CREATE ROLE pilotdaily_identity LOGIN PASSWORD '<replace-with-random-password>';
+CREATE SCHEMA pilotdaily_identity AUTHORIZATION pilotdaily_identity;
+REVOKE ALL ON SCHEMA pilotdaily_identity FROM PUBLIC, anon, authenticated;
+COMMIT;
+```
+
+From Connect choose Session pooler (port 5432). Keep the project reference, host and database. Change the username from postgres.PROJECT_REF to pilotdaily_identity.PROJECT_REF. Leave [YOUR-PASSWORD] in the URI to enter the role password separately. Share credentials privately with authorized maintainers.
+
+On each laptop in backend/identity, install requirements and run:
+
+```powershell
+.\.venv\Scripts\python.exe configure_shared.py
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m alembic current
+```
+
+Run migrations on one machine at a time. Restart Python. The ignored .shared-database-url file takes priority over .local-pg. Deployment uses IDENTITY_DATABASE_URL as a secret pointing to the same database and schema. This variable takes precedence over both files. Use a URL-encoded password in deployment. Remote connections require TLS and session pooling or direct PostgreSQL. Keep Identity internal and use a unique random IDENTITY_INTERNAL_KEY shared only by Node and Python on each installation.
+
+Verify with SELECT count(*) FROM pilotdaily_identity.user_profiles; in the SQL Editor. Both developers and the deployed application will see changes to the same records. Existing local rows require a separate import.

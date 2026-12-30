@@ -337,7 +337,7 @@ async function loadProfile() {
       full_name: data.full_name || "", phone_number: data.phone_number || ""
     };
     if (data.preferences) Object.assign(profile, {
-      channel: prefs.channel, handle: prefs.handle, niche: prefs.niche || prefs.categories[0],
+      channel: prefs.channel, handle: prefs.handle, niche: prefs.niche || prefs.categories?.[0] || "",
       language: prefs.language, region: prefs.region, ages: prefs.audience_age_groups,
       hashtags: (prefs.hashtags || []).join(", ")
     });
@@ -364,7 +364,16 @@ form.addEventListener("submit", async event => {
   const draft = Object.fromEntries(values);
   for (const key of Object.keys(draft)) draft[key] = draft[key].trim();
   draft.ages = values.getAll("ages");
-  if (!draft.channel || !draft.niche || !draft.ages.length) {
+  draft.phone_number = draft.phone_number.replace(/[\s()-]/g, "");
+  if (draft.region.toUpperCase() === "IN" && /^\d{10}$/.test(draft.phone_number)) {
+    draft.phone_number = "+91" + draft.phone_number;
+  }
+  if (draft.phone_number && !/^\+[1-9]\d{6,14}$/.test(draft.phone_number)) {
+    feedback.textContent = "Enter a phone number with country code, for example +919876543210.";
+    form.elements.phone_number.focus();
+    return;
+  }
+  if (!account && (!draft.channel || !draft.niche || !draft.ages.length)) {
     feedback.textContent = "Enter a channel name and niche, and select at least one age band.";
     return;
   }
@@ -381,9 +390,9 @@ form.addEventListener("submit", async event => {
       channel: draft.channel, handle: draft.handle, niche: draft.niche,
       region: draft.region.toUpperCase(), language: draft.language,
       timezone: savedPreferences.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-      categories: [draft.niche, ...(savedPreferences.categories || []).slice(1)],
+      categories: [draft.niche, ...(savedPreferences.categories || []).slice(1)].filter(Boolean),
       audience_age_groups: draft.ages,
-      hashtags: draft.hashtags.split(",").map(tag => tag.trim()).filter(Boolean)
+      hashtags: draft.hashtags.split(/[,\s]+/).map(tag => tag.trim()).filter(Boolean)
     };
     const data = await requestSettings("settings", "PUT", {
       full_name: draft.full_name || null, phone_number: draft.phone_number || null, preferences
@@ -391,7 +400,10 @@ form.addEventListener("submit", async event => {
     savedPreferences = data.preferences;
     profile = draft;
     renderChannel();
-    feedback.textContent = "Profile saved to your account.";
+    form.elements.phone_number.value = draft.phone_number;
+    feedback.textContent = draft.niche && draft.ages.length
+      ? "Profile saved to your account."
+      : "Profile saved. Add a niche and viewer age to finish audience settings.";
   } catch (error) {
     feedback.textContent = error.message + " Changes were not confirmed.";
   } finally {

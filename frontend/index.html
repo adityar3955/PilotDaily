@@ -117,12 +117,12 @@
           <div class="card-head"><h2>Channel settings</h2></div>
           <div class="profile-fields">
             <label>Full name<input name="full_name" autocomplete="name" maxlength="100"></label>
-            <label>Phone number (for onboarding)<input name="phone_number" type="tel" autocomplete="tel" placeholder="+919876543210" pattern="[+][1-9][0-9]{6,14}" title="Include country code, e.g. +919876543210"></label>
+            <label>Phone number (for onboarding)<input name="phone_number" type="tel" autocomplete="tel" placeholder="+919876543210"  title="Include country code, e.g. +919876543210"></label>
             <label>Region code<input name="region" required value="IN" maxlength="2" pattern="[A-Za-z]{2}" title="Two-letter country code"></label>
             <label>Hashtags<input name="hashtags" maxlength="512" placeholder="#science, #space"></label>
-            <label>Channel name<input name="channel" required maxlength="80" placeholder="e.g. Curious Kids India"></label>
+            <label>Channel name<input name="channel" maxlength="80" placeholder="e.g. Curious Kids India"></label>
             <label>YouTube handle <span class="muted">(optional)</span><input name="handle" maxlength="60" placeholder="@yourchannel"></label>
-            <label>Niche<input name="niche" required maxlength="100" placeholder="e.g. Science facts"></label>
+            <label>Niche<input name="niche" maxlength="100" placeholder="e.g. Science facts"></label>
             <label>Content language<select name="language"><option>English</option><option>Hindi</option><option>Hinglish</option></select></label>
             <fieldset><legend>Target viewer age</legend><div class="ages"><label><input type="checkbox" name="ages" value="5–8">5–8</label><label><input type="checkbox" name="ages" value="9–12">9–12</label><label><input type="checkbox" name="ages" value="13–17">13–17</label><label><input type="checkbox" name="ages" value="18–20">18–20</label></div></fieldset>
             <p class="muted form-hint">The current n8n workflow uses its own channel, language and audience settings.</p>

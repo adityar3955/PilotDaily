@@ -35,15 +35,15 @@ class Profile(Input):
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 
 
-class Preferences(Input):
+class ProfilePreferences(Input):
     channel: str | None = Field(None, max_length=80)
     handle: str | None = Field(None, max_length=60)
     niche: str | None = Field(None, max_length=100)
     region: str = Field(pattern="^[A-Z]{2}$")
     language: Label
     timezone: str = "UTC"
-    audience_age_groups: list[Label] = Field(min_length=1, max_length=16)
-    categories: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]] = Field(min_length=1, max_length=32)
+    audience_age_groups: list[Label] = Field(default_factory=list, max_length=16)
+    categories: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]] = Field(default_factory=list, max_length=32)
     hashtags: list[Label] = Field(default_factory=list, max_length=32)
 
     @field_validator("timezone")
@@ -54,6 +54,17 @@ class Preferences(Input):
         except (ValueError, ZoneInfoNotFoundError):
             raise ValueError("Use an IANA timezone such as Asia/Kolkata") from None
         return value
+
+
+class Preferences(ProfilePreferences):
+    model_config = ConfigDict(validate_default=True)
+
+    @field_validator("categories", "audience_age_groups", mode="after")
+    @classmethod
+    def require_selection(cls, values):
+        if not values:
+            raise ValueError("Select at least one value")
+        return values
 
 
 User = Annotated[str, Depends(current_user)]
@@ -72,11 +83,15 @@ def save(user, fields):
 
 
 def missing(row):
-    return [field for field in ("full_name", "phone_number", "preferences") if not row.get(field)]
+    remaining = [field for field in ("full_name", "phone_number") if not row.get(field)]
+    prefs = row.get("preferences") or {}
+    if not prefs.get("categories") or not prefs.get("audience_age_groups"):
+        remaining.append("preferences")
+    return remaining
 
 
 class Settings(Profile):
-    preferences: Preferences
+    preferences: ProfilePreferences
 
 
 @router.post("/initialize")
@@ -115,7 +130,7 @@ def update_profile(user: User, changes: Profile):
 
 
 @router.get("/preferences")
-def get_preferences(user: User) -> Preferences | None:
+def get_preferences(user: User) -> ProfilePreferences | None:
     return read_profile(user).get("preferences")
 
 
