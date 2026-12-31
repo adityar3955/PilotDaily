@@ -1,3 +1,4 @@
+import { accessRoutes } from "./access.mjs";
 import { randomBytes, createHash } from "node:crypto";
 
 export function createAuth(address, project, key, transport = fetch, adminAccount = "", members) {
@@ -111,7 +112,7 @@ export function createAuth(address, project, key, transport = fetch, adminAccoun
     }
     const emailAction = ["/api/password","/api/signup","/api/recover","/api/reset"].includes(url.pathname);
     if (!emailAction && !["/api/login","/api/logout"].includes(url.pathname)) {
-      if (session && ["/api/run","/api/status","/api/members","/api/v1/me","/api/v1/me/preferences","/api/v1/me/onboarding","/api/v1/me/initialize","/api/v1/me/settings"].includes(url.pathname)) {
+      if (session && (accessRoutes.has(url.pathname) || ["/api/run","/api/status","/api/members","/api/v1/me","/api/v1/me/preferences","/api/v1/me/onboarding","/api/v1/me/initialize","/api/v1/me/settings"].includes(url.pathname))) {
         const managing = url.pathname === "/api/members";
         if (managing && session.role !== "admin") return finish(403,{message:"Admin access required."});
 

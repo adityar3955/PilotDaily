@@ -1,3 +1,4 @@
+import { access, accessRoutes, youtubeAction } from "./access.mjs";
 import { members } from "./members.mjs";
 import { createAuth } from "./auth.mjs";
 import { existsSync } from "node:fs";
@@ -85,6 +86,28 @@ createServer(async (request, response) => {
     send(response, 401, {message: "Session expired. Sign in again."});
     return;
   }
+  if (accessRoutes.has(pathname)) {
+    if (!signedIn.userId) return send(response,401,{});
+    if (request.method !== accessRoutes.get(pathname)) return send(response,405,{});
+    if (request.method !== "GET" && request.headers.origin !== address) return send(response,403,{});
+    const callback = pathname === "/api/v1/youtube/callback";
+    const finishOAuth = outcome => {
+      response.writeHead(303, {Location:"/?youtube=" + outcome + "#profile",
+        "Cache-Control":"no-store", "Referrer-Policy":"no-referrer"});
+      response.end();
+    };
+    try {
+      if (pathname === "/api/v1/access") return send(response,200,await access(signedIn.userId));
+      const params = new URL(request.url,address).searchParams;
+      if (callback && (!params.get("code") || !params.get("state"))) return finishOAuth("cancelled");
+      const result = await youtubeAction(signedIn.userId,pathname,params);
+      if (callback) return finishOAuth(result.connected ? "connected" : "failed");
+      return send(response,result.state === "profile_required" ? 403 : 200,result);
+    } catch {
+      if (callback) return finishOAuth("failed");
+      return send(response,503,{message:"Account service unavailable. Try again."});
+    }
+  }
   if (["/api/v1/me","/api/v1/me/preferences","/api/v1/me/onboarding","/api/v1/me/initialize","/api/v1/me/settings"].includes(pathname)) {
     if (!signedIn.userId) return send(response,401,{});
     if (request.headers["x-profile-account"] && request.headers["x-profile-account"] !== signedIn.userId) {
@@ -138,6 +161,19 @@ createServer(async (request, response) => {
       return;
     }
     request.resume();
+    let permissions;
+    try {
+      permissions = await access(signedIn.userId);
+    } catch {
+      return send(response,503,{message:"Profile verification unavailable."});
+    }
+    if (permissions.locked) {
+      return send(response,403,{...permissions,message:"Complete your profile and connect YouTube first."});
+    }
+    // The legacy workflow uploads using its own fixed YouTube account.
+    if (permissions.channel.channel_id !== process.env.N8N_YOUTUBE_CHANNEL_ID) {
+      return send(response,403,{message:"Workflow is not configured for your connected channel."});
+    }
     const target = users.route(signedIn);
     if (!target) return send(response,403,{message:"Ask your admin to assign your workflow."});
     await startRun(response,target);

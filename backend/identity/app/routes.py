@@ -85,8 +85,9 @@ def save(user, fields):
 def missing(row):
     remaining = [field for field in ("full_name", "phone_number") if not row.get(field)]
     prefs = row.get("preferences") or {}
-    if not prefs.get("categories") or not prefs.get("audience_age_groups"):
-        remaining.append("preferences")
+    for field in ("channel", "niche", "language", "region", "audience_age_groups"):
+        if not prefs.get(field):
+            remaining.append(field)
     return remaining
 
 
